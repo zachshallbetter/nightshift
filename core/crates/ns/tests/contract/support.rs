@@ -36,6 +36,13 @@ pub fn clean(path: &Path) {
     }
 }
 
+/// A path as text inside a JSON string: the backslashes of a Windows path escaped.
+#[must_use]
+pub fn json_path(path: &Path) -> String {
+    let quoted = serde_json::to_string(&path.display().to_string()).expect("a string serializes");
+    quoted[1..quoted.len() - 1].to_owned()
+}
+
 /// Text as the fixtures spell paths: on Windows, separators as `/` and no `\\?\` verbatim
 /// prefix, so a path the core prints there reads as the recorded one; unchanged elsewhere.
 #[must_use]
@@ -343,7 +350,8 @@ impl Fixture {
             std::env::temp_dir().join(format!("ns-contract-{}-{n}-{name}", std::process::id()));
         clean(&project);
         fs::create_dir_all(project.join(".nightshift")).expect("the fixture folder is created");
-        let project = fs::canonicalize(&project).expect("the fixture folder resolves");
+        let project =
+            nightshift_infra::paths::resolved(&project).expect("the fixture folder resolves");
         Self { project }
     }
 
@@ -684,7 +692,7 @@ pub fn compare_hook(
     native
         .args(["hook", call.host, call.hook])
         .env("NIGHTSHIFT_PLUGIN_ROOT", &plugin);
-    let plugin_text = fs::canonicalize(&plugin)
+    let plugin_text = nightshift_infra::paths::resolved(&plugin)
         .expect("the plugin resolves")
         .display()
         .to_string();
@@ -882,8 +890,10 @@ pub fn project_args(rest: &'static [&'static str]) -> impl Fn(&Path) -> Vec<Stri
 
 /// The plugin folder of the repository, resolved.
 pub fn plugin_root() -> PathBuf {
-    std::fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../plugins/nightshift"))
-        .expect("the plugin resolves")
+    nightshift_infra::paths::resolved(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../plugins/nightshift"),
+    )
+    .expect("the plugin resolves")
 }
 
 /// `call` run by bash with the plugin's shell library sourced, after `args`, answered from its
