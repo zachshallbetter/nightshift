@@ -42,7 +42,8 @@ describe("ns ui", () => {
     // A copy Codex can run holds its launcher and the core the launcher finds.
     await writeFile(join(root, "runtime", "core-locations"), "bin/ns\n");
     await mkdir(join(root, "bin"));
-    await writeFile(join(root, "bin", "ns"), "#!/usr/bin/env bash\n", { mode: 0o755 });
+    // The core is the one the system runs: ns.exe on Windows.
+    await writeFile(join(root, "bin", process.platform === "win32" ? "ns.exe" : "ns"), "#!/usr/bin/env bash\n", { mode: 0o755 });
     await mkdir(join(root, ".codex-plugin"));
     await writeFile(join(root, ".codex-plugin", "plugin.json"), JSON.stringify({ name: "nightshift", version: "0.54.1" }));
     // A folder without the runtime is not a copy Codex can run.

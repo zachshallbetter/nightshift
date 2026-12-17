@@ -24,8 +24,8 @@ export const pluginRoot = fileURLToPath(new URL("../../../plugins/nightshift", i
 const WINDOWS = process.platform === "win32";
 const windowsFolder = process.env.SystemRoot ?? "C:\\Windows";
 
-/** The folders of the system's own tools and Git, for a server that must find no agent of the computer the tests run on. */
-export const systemPath = (WINDOWS ? [join(windowsFolder, "System32"), join(process.env.ProgramFiles ?? "C:\\Program Files", "Git", "cmd")] : ["/usr/bin", "/bin"]).join(delimiter);
+/** The folders of the system's own tools (OpenSSH among them on Windows) and Git, for a server that must find no agent of the computer the tests run on. */
+export const systemPath = (WINDOWS ? [join(windowsFolder, "System32"), join(windowsFolder, "System32", "OpenSSH"), join(process.env.ProgramFiles ?? "C:\\Program Files", "Git", "cmd")] : ["/usr/bin", "/bin"]).join(delimiter);
 
 /** A new temporary folder, by the one name the core gives it: Windows hands out a shortened one. */
 export const temporaryFolder = async (prefix: string): Promise<string> => {

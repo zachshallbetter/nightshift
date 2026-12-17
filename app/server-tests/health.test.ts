@@ -61,7 +61,8 @@ describe("the projects' health over HTTP", () => {
     expect(findings.some((finding) => finding.level === HEALTH_LEVELS.works)).toBe(true);
     const cut = findings.find((finding) => finding.text.includes("was started and did not finish"));
     expect(cut).toMatchObject({ level: HEALTH_LEVELS.attention, area: HEALTH_AREAS.records, fix: ["repair", "archive", "--run", "night"] });
-    expect(cut?.action).toContain("ns repair archive --run night");
+    // The action spells the command as the person's system runs it: through PowerShell on Windows.
+    expect(cut?.action).toContain("repair archive --run night");
     // Reading changes nothing.
     expect(await exists(join(ended, ".nightshift/run/filing-night.journal"))).toBe(true);
     expect(await exists(join(ended, ".nightshift/runs/night/receipts/01-one-aa11.md"))).toBe(true);
