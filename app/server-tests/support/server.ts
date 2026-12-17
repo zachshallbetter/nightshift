@@ -88,6 +88,9 @@ const stopped = (child: ChildProcess): Promise<void> =>
     child.kill();
   });
 
+/** Every server a test started and has not closed, so a failed test can show what each said. */
+export const runningServers = new Set<RunningServer>();
+
 /** Start `ns ui` on a free port with `env` as its whole environment, and read its link. */
 export const startServer = (env: Readonly<Record<string, string>>, args: readonly string[] = []): Promise<RunningServer> =>
   new Promise((resolve, reject) => {
@@ -121,7 +124,20 @@ export const startServer = (env: Readonly<Record<string, string>>, args: readonl
       started = true;
       child.removeAllListeners("exit");
       const key = new URL(openUrl).searchParams.get(AUTH.queryParam) ?? "";
-      resolve({ url, openUrl, key, port: Number(new URL(url).port), log: () => err, printed: () => out, close: () => stopped(child) });
+      const server: RunningServer = {
+        url,
+        openUrl,
+        key,
+        port: Number(new URL(url).port),
+        log: () => err,
+        printed: () => out,
+        close: () => {
+          runningServers.delete(server);
+          return stopped(child);
+        },
+      };
+      runningServers.add(server);
+      resolve(server);
     });
   });
 
