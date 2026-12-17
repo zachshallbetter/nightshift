@@ -1,10 +1,10 @@
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AUTH } from "../contracts/api.js";
 import type { ChatSessionSummary, RewindResponse, SessionDetail } from "../contracts/chat.js";
 import { CHAT_PATHS, REWIND_WAYS } from "../contracts/chat.js";
-import { fakeAgentPath, type RunningServer, startServer, temporaryFolder } from "./support/server.js";
+import { fakeAgentPath, removeFolder, startServer, temporaryFolder, type RunningServer } from "./support/server.js";
 
 const answer = (text: string) => [{ type: "system", subtype: "init", session_id: "host-1" }, { type: "assistant", message: { content: [{ type: "text", text }] } }, { type: "result", subtype: "success", is_error: false, result: "" }];
 
@@ -43,7 +43,7 @@ describe("rewinding a conversation over HTTP", () => {
 
   afterEach(async () => {
     await app.close();
-    await rm(root, { recursive: true, force: true });
+    await removeFolder(root);
   });
 
   it("starts a new conversation from the second of four messages and leaves the old one as it was", async () => {

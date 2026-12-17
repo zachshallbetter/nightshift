@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
@@ -8,7 +8,7 @@ import { AUTH, ERROR_CODES } from "../contracts/api.js";
 import { ASK_OWNER_RUN } from "../contracts/plans.js";
 import type { AskOwnerSettings, Decision, DecisionAnsweredBody, Plan, WorkerDefaults } from "../contracts/plans.js";
 import type { RunsResponse } from "../contracts/runs.js";
-import { nsCommand, projectIdOf, registerProjects, type RunningServer, startServer, temporaryFolder } from "./support/server.js";
+import { nsCommand, projectIdOf, registerProjects, removeFolder, startServer, temporaryFolder, type RunningServer } from "./support/server.js";
 
 const run = promisify(execFile);
 const repo = fileURLToPath(new URL("../..", import.meta.url));
@@ -130,7 +130,7 @@ describe("plans and decisions", () => {
 
   afterEach(async () => {
     await app.close();
-    await rm(root, { recursive: true, force: true });
+    await removeFolder(root);
   });
 
   it("asks live: the settings a project and a run keep, one answer that takes effect once, and a late one as a follow-up", async () => {

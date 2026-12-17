@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AUTH } from "../contracts/api.js";
 import { type Decision, DECISION_QUERY, DECISION_STATES } from "../contracts/plans.js";
 import type { TimelineResponse } from "../contracts/timeline.js";
-import { projectIdOf, registerProjects, type RunningServer, startServer, temporaryFolder } from "./support/server.js";
+import { projectIdOf, registerProjects, removeFolder, startServer, temporaryFolder, type RunningServer } from "./support/server.js";
 
 const run = promisify(execFile);
 const repo = fileURLToPath(new URL("../..", import.meta.url));
@@ -89,7 +89,7 @@ describe("decisions in every state over HTTP", () => {
 
   afterEach(async () => {
     await app.close();
-    await rm(root, { recursive: true, force: true });
+    await removeFolder(root);
   });
 
   it("counts a run's real decisions once, by their state, and keeps its notices apart", async () => {

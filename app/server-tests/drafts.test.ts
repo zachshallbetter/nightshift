@@ -1,4 +1,4 @@
-import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
@@ -8,7 +8,7 @@ import type { FindingDraftResponse, FindingsResponse } from "../contracts/findin
 import type { DecisionResponse, PlanResponse } from "../contracts/plans.js";
 import type { ProjectsOverview } from "../contracts/projects.js";
 import { PROJECT_PATHS } from "../contracts/projects.js";
-import { pluginRoot, projectIdOf, registerProjects, type RunningServer, startServer, temporaryFolder } from "./support/server.js";
+import { pluginRoot, projectIdOf, registerProjects, removeFolder, startServer, temporaryFolder, type RunningServer } from "./support/server.js";
 
 const harbor = fileURLToPath(new URL("../fixtures/harbor", import.meta.url));
 
@@ -18,7 +18,7 @@ describe("drafts over HTTP", () => {
 
   afterEach(async () => {
     await app?.close();
-    if (root !== undefined) await rm(root, { recursive: true, force: true });
+    if (root !== undefined) await removeFolder(root);
   });
 
   it("writes, ranks, plans, drops and reopens a draft, and lists Hunt's parked orders", async () => {

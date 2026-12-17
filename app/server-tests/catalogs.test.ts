@@ -1,10 +1,10 @@
-import { access, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ERROR_CODES } from "../contracts/api.js";
 import { CATALOG_ACTIONS, CATALOG_REFUSALS, CATALOG_SCOPES, CATALOG_SOURCES } from "../contracts/catalogs.js";
 import type { Catalog, CatalogChange, CatalogChangeResult, CatalogEntryDetail, CatalogRefusedBody, CatalogsResponse } from "../contracts/catalogs.js";
-import { call, pluginRoot, projectIdOf, type RunningServer, startServer, temporaryFolder } from "./support/server.js";
+import { call, pluginRoot, projectIdOf, removeFolder, startServer, temporaryFolder, type RunningServer } from "./support/server.js";
 
 const GATE = "\n## Detect\n\nA lint config at the top level.\n\nMatch: stack\n";
 const exists = (path: string): Promise<boolean> => access(path).then(() => true, () => false);
@@ -51,7 +51,7 @@ describe("the catalogs page", () => {
 
   afterEach(async () => {
     await app.close();
-    await rm(root, { recursive: true, force: true });
+    await removeFolder(root);
   });
 
   it("shows each catalog as a tree from its three sources, with a broken entry's problem and line", async () => {

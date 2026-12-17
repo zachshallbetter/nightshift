@@ -1,7 +1,7 @@
 import { type ChildProcess, execFile, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { chmod, mkdir, mkdtemp, readFile, realpath, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
@@ -32,6 +32,12 @@ export const temporaryFolder = async (prefix: string): Promise<string> => {
   const folder = await mkdtemp(join(tmpdir(), prefix));
   return WINDOWS ? realpath(folder) : folder;
 };
+
+/**
+ * Removes a test's folder. Windows keeps a file busy for a moment after the process that had it
+ * open is gone, so a busy or not yet empty folder is tried again.
+ */
+export const removeFolder = (folder: string): Promise<void> => rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
 
 /** What every Windows program needs from its environment to start. */
 const WINDOWS_ESSENTIALS = ["SystemRoot", "ComSpec", "PATHEXT", "TEMP", "TMP"];
@@ -65,6 +71,7 @@ export interface RunningServer {
   close(): Promise<void>;
 }
 
+/** Stops the server and, on Windows, every process it started: they outlive it there, holding its files. */
 const stopped = (child: ChildProcess): Promise<void> =>
   new Promise((resolve) => {
     if (child.exitCode !== null || child.signalCode !== null) {
@@ -72,6 +79,12 @@ const stopped = (child: ChildProcess): Promise<void> =>
       return;
     }
     child.once("exit", () => { resolve(); });
+    if (WINDOWS && child.pid !== undefined) {
+      execFile("taskkill", ["/pid", String(child.pid), "/T", "/F"], (error) => {
+        if (error !== null && child.exitCode === null) child.kill();
+      });
+      return;
+    }
     child.kill();
   });
 

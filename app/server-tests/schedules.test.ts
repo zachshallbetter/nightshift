@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AUTH } from "../contracts/api.js";
 import type { ScheduleRunSummary, ScheduleSummary, SchedulesResponse } from "../contracts/schedules.js";
 import { SCHEDULE_PATHS } from "../contracts/schedules.js";
-import { nsChildEnv, nsCommand, personEnv, projectIdOf, type RunningServer, startServer, temporaryFolder } from "./support/server.js";
+import { nsChildEnv, nsCommand, personEnv, projectIdOf, removeFolder, startServer, temporaryFolder, type RunningServer } from "./support/server.js";
 
 const run = promisify(execFile);
 const repo = fileURLToPath(new URL("../..", import.meta.url));
@@ -64,7 +64,7 @@ describe("schedules over HTTP, written through ns schedule", () => {
 
   afterEach(async () => {
     await app.close();
-    await rm(root, { recursive: true, force: true });
+    await removeFolder(root);
   });
 
   it("adds, changes, pauses, resumes and removes a person's schedule", async () => {

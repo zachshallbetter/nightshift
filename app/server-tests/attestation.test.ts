@@ -1,11 +1,11 @@
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AUTH, ERROR_CODES, HTTP_STATUS } from "../contracts/api.js";
 import type { AlertsResponse, KeysResponse, VerifiedAction, VerifyResponse } from "../contracts/attestation.js";
 import { ATTESTATION_PATHS, VERIFICATIONS } from "../contracts/attestation.js";
 import { PERSON_CLICK_HEADER } from "../contracts/delegation.js";
-import { nsChildEnv, nsExit, pluginRoot, projectIdOf, type RunningServer, startServer, systemPath, temporaryFolder } from "./support/server.js";
+import { nsChildEnv, nsExit, pluginRoot, projectIdOf, removeFolder, startServer, systemPath, temporaryFolder, type RunningServer } from "./support/server.js";
 
 const PLAN = "# Punch List — night\n\n## Shift contract\n\nWork it.\n\n## Items\n\n- [ ] **1. One.** <!-- id: aa01 -->\n- [ ] **2. Two.** <!-- id: aa02 -->\n";
 
@@ -59,7 +59,7 @@ describe("attributed actions over HTTP", () => {
 
   afterEach(async () => {
     await app.close();
-    await rm(root, { recursive: true, force: true });
+    await removeFolder(root);
   });
 
   it("changes keys only on the person's own click, and the screens, the command line and the alerts agree", async () => {

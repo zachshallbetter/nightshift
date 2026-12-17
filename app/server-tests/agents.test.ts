@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { readFile, rm } from "node:fs/promises";
+import { readFile} from "node:fs/promises";
 import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -10,7 +10,7 @@ import type { ChatSessionSummary } from "../contracts/chat.js";
 import { CHAT_PATHS } from "../contracts/chat.js";
 import type { SchedulesResponse } from "../contracts/schedules.js";
 import { SCHEDULE_PATHS } from "../contracts/schedules.js";
-import { coreBinary, fakeCommand, personEnv, pluginRoot, type RunningServer, startServer, systemPath, temporaryFolder } from "./support/server.js";
+import { coreBinary, fakeCommand, personEnv, pluginRoot, removeFolder, startServer, systemPath, temporaryFolder, type RunningServer } from "./support/server.js";
 
 const FAKE_CLAUDE = fileURLToPath(new URL("./support/fake-claude.mjs", import.meta.url));
 
@@ -81,7 +81,7 @@ describe("agents, their connections and their models", () => {
   afterEach(async () => {
     await app?.close();
     app = undefined;
-    await rm(root, { recursive: true, force: true });
+    await removeFolder(root);
   });
 
   it("lists Claude Code's models from ns hosts, as text and as JSON", async () => {

@@ -1,4 +1,4 @@
-import { appendFile, cp, mkdir, readdir, readFile, readlink, rm, writeFile } from "node:fs/promises";
+import { appendFile, cp, mkdir, readdir, readFile, readlink, writeFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
@@ -7,7 +7,7 @@ import { EVENT_TYPES } from "../contracts/events.js";
 import { DIFF_PROBLEMS, ITEM_STATES, RUN_ERROR_CODES, RUN_OUTCOMES } from "../contracts/runs.js";
 import type { CommandOutput, ReceiptCommands, ReceiptDocument, ReviewResponse, RunActionReceipt, RunDetail, RunDiffResponse, RunsResponse } from "../contracts/runs.js";
 import type { TimelineEvent, TimelineResponse } from "../contracts/timeline.js";
-import { nextEvent, nsChildEnv, nsExit, pluginRoot, projectIdOf, type RunningServer, startServer, temporaryFolder } from "./support/server.js";
+import { nextEvent, nsChildEnv, nsExit, pluginRoot, projectIdOf, removeFolder, startServer, temporaryFolder, type RunningServer } from "./support/server.js";
 
 const harbor = fileURLToPath(new URL("../fixtures/harbor", import.meta.url));
 const WATCH_START_MS = 300;
@@ -62,7 +62,7 @@ describe("runs over HTTP", () => {
 
   afterEach(async () => {
     await app?.close();
-    if (root !== undefined) await rm(root, { recursive: true, force: true });
+    if (root !== undefined) await removeFolder(root);
   });
 
   it("reviews a finished item over HTTP: a comment, an acceptance, and sending it back for the next shift", async () => {
@@ -330,7 +330,7 @@ describe("run actions", () => {
   const roots: string[] = [];
 
   afterEach(async () => {
-    await Promise.all(roots.splice(0).map((path) => rm(path, { recursive: true, force: true })));
+    await Promise.all(roots.splice(0).map((path) => removeFolder(path)));
   });
 
   const copies = async (): Promise<{ root: string; left: string; right: string }> => {

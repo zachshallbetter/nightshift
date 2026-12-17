@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { cp, mkdir, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -8,7 +8,7 @@ import { AUTH, HTTP_STATUS } from "../contracts/api.js";
 import { PERSON_CLICK_HEADER } from "../contracts/delegation.js";
 import type { PromoteAnswer, Room, SharingChangeAnswer, SharingState } from "../contracts/sharing.js";
 import { FOLLOW_CATEGORY, SHARING_CATEGORIES, SHARING_PATHS } from "../contracts/sharing.js";
-import { pluginRoot, projectIdOf, registerProjects, type RunningServer, startServer, temporaryFolder } from "./support/server.js";
+import { pluginRoot, projectIdOf, registerProjects, removeFolder, startServer, temporaryFolder, type RunningServer } from "./support/server.js";
 
 const harbor = fileURLToPath(new URL("../fixtures/harbor", import.meta.url));
 const run = promisify(execFile);
@@ -40,7 +40,7 @@ describe("sharing and the room from the app", () => {
 
   afterEach(async () => {
     await app.close();
-    await rm(root, { recursive: true, force: true });
+    await removeFolder(root);
   });
 
   it("reads the sharing, previews a change, and applies it only on the person's click without staging", async () => {

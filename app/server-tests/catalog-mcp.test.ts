@@ -1,4 +1,3 @@
-import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -17,7 +16,7 @@ import {
 import { CHAT_PATHS } from "../contracts/chat.js";
 import type { AppEvent } from "../contracts/events.js";
 import { EVENT_TYPES } from "../contracts/events.js";
-import { type RunningServer, startServer, temporaryFolder } from "./support/server.js";
+import { removeFolder, startServer, temporaryFolder, type RunningServer } from "./support/server.js";
 
 const revision = 4;
 const state: AppState = {
@@ -95,7 +94,7 @@ describe("the catalog over MCP", () => {
 
   afterEach(async () => {
     await app.close();
-    await rm(root, { recursive: true, force: true });
+    await removeFolder(root);
   });
 
   const endpoint = () => `${app.url}${CATALOG_MCP_PATH}`;

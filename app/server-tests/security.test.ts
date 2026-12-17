@@ -1,4 +1,4 @@
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { request } from "node:http";
 import { connect } from "node:net";
 import { networkInterfaces } from "node:os";
@@ -8,7 +8,7 @@ import { API_PATHS, AUTH, ERROR_CODES } from "../contracts/api.js";
 import { CATALOG_MCP_PATH } from "../contracts/catalog.js";
 import type { ChatSessionSummary } from "../contracts/chat.js";
 import { CHAT_PATHS } from "../contracts/chat.js";
-import { call, claudeMcpOf, fakeAgentPath, type RunningServer, startServer, temporaryFolder } from "./support/server.js";
+import { call, claudeMcpOf, fakeAgentPath, removeFolder, startServer, temporaryFolder, type RunningServer } from "./support/server.js";
 
 interface Reply {
   readonly status: number;
@@ -62,7 +62,7 @@ describe("who may talk to ns ui", () => {
 
   afterEach(async () => {
     await app.close();
-    await rm(root, { recursive: true, force: true });
+    await removeFolder(root);
   });
 
   it("serves the page afresh each time, and never in place of a file an update took away", async () => {

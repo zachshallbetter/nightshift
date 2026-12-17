@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AUTH } from "../contracts/api.js";
 import type { RetentionApplied, RetentionExported, RetentionPreview, RetentionRestored } from "../contracts/health.js";
 import { HEALTH_PATHS } from "../contracts/health.js";
-import { coreBinary, nsChildEnv, personEnv, pluginRoot, projectIdOf, registerProjects, type RunningServer, startServer, temporaryFolder } from "./support/server.js";
+import { coreBinary, nsChildEnv, personEnv, pluginRoot, projectIdOf, registerProjects, removeFolder, startServer, temporaryFolder, type RunningServer } from "./support/server.js";
 
 const run = promisify(execFile);
 const harbor = fileURLToPath(new URL("../fixtures/harbor", import.meta.url));
@@ -48,7 +48,7 @@ describe("history retention from the app", () => {
 
   afterEach(async () => {
     await app.close();
-    await rm(root, { recursive: true, force: true });
+    await removeFolder(root);
   });
 
   it("previews what the command line previews, and refuses to remove while a run is armed", async () => {

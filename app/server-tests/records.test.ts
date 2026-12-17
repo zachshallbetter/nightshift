@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
@@ -9,7 +9,7 @@ import type { Plan, StartOptions } from "../contracts/plans.js";
 import type { ReceiptDocument, RunDetail, RunsResponse } from "../contracts/runs.js";
 import { CHECK_RESULTS, FINDING_KINDS, RECEIPT_KINDS, RUN_PLACES, RUN_ROLES } from "../contracts/runs.js";
 import type { TimelineResponse } from "../contracts/timeline.js";
-import { pluginRoot, projectIdOf, registerProjects, type RunningServer, startServer, temporaryFolder } from "./support/server.js";
+import { pluginRoot, projectIdOf, registerProjects, removeFolder, startServer, temporaryFolder, type RunningServer } from "./support/server.js";
 
 const run = promisify(execFile);
 const harbor = fileURLToPath(new URL("../fixtures/harbor", import.meta.url));
@@ -72,7 +72,7 @@ describe("records over HTTP", () => {
 
   afterEach(async () => {
     await app.close();
-    await rm(root, { recursive: true, force: true });
+    await removeFolder(root);
   });
 
   /** The same shift filed once in every layout, each copy with a receipt line, a picture and a timeline picture of its own. */

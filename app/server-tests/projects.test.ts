@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { AddProjectResponse, FolderListing, FoundProjectsResponse, ProjectsResponse } from "../contracts/projects.js";
 import { PROJECT_PATHS } from "../contracts/projects.js";
-import { call as callServer, pluginRoot, type RunningServer, startServer, temporaryFolder } from "./support/server.js";
+import { call as callServer, pluginRoot, removeFolder, startServer, temporaryFolder, type RunningServer } from "./support/server.js";
 
 describe("adding projects from the app", () => {
   let root: string;
@@ -22,7 +22,7 @@ describe("adding projects from the app", () => {
 
   afterEach(async () => {
     await app.close();
-    await rm(root, { recursive: true, force: true });
+    await removeFolder(root);
   });
 
   it("reads a typed folder from the home folder, and refuses a relative one", async () => {

@@ -1,4 +1,4 @@
-import { mkdir, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdir, realpath, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -6,7 +6,7 @@ import { API_PATHS, AUTH } from "../contracts/api.js";
 import { CATALOG_MCP_PATH } from "../contracts/catalog.js";
 import { PLUGIN_INSTALL_URL } from "../contracts/plugin.js";
 import { contractDigest } from "../tools/contract-digest.js";
-import { call, type RunningServer, startServer, temporaryFolder } from "./support/server.js";
+import { call, removeFolder, startServer, temporaryFolder, type RunningServer } from "./support/server.js";
 
 describe("ns ui", () => {
   let home: string;
@@ -20,7 +20,7 @@ describe("ns ui", () => {
 
   afterEach(async () => {
     await app?.close();
-    await rm(home, { recursive: true, force: true });
+    await removeFolder(home);
   });
 
   it("prints the link that signs a browser in, where agents reach the catalog, and how to get the plugin", async () => {
@@ -67,7 +67,7 @@ describe("the screens' manifest", () => {
 
   afterEach(async () => {
     await app?.close();
-    await rm(home, { recursive: true, force: true });
+    await removeFolder(home);
   });
 
   const serve = async (contract: string): Promise<string> => {

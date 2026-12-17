@@ -1,10 +1,10 @@
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { API_PATHS, AUTH } from "../contracts/api.js";
 import { EVENT_TYPES } from "../contracts/events.js";
 import type { ProjectsResponse } from "../contracts/projects.js";
-import { nextEvent, type RunningServer, startServer, temporaryFolder } from "./support/server.js";
+import { nextEvent, removeFolder, startServer, temporaryFolder, type RunningServer } from "./support/server.js";
 
 const WATCH_START_MS = 300;
 
@@ -34,7 +34,7 @@ describe("the running app", () => {
 
   afterEach(async () => {
     await app.close();
-    await rm(root, { recursive: true, force: true });
+    await removeFolder(root);
   });
 
   it("lists the projects in the person's list, with a missing folder marked missing", async () => {
@@ -94,7 +94,7 @@ describe("closing the app", () => {
       new Promise((resolve) => setTimeout(() => { resolve("still open"); }, 3_000)),
     ]);
     stream.close();
-    await rm(root, { recursive: true, force: true });
+    await removeFolder(root);
     expect(closed).toBe("closed");
   });
 });

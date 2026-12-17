@@ -1,11 +1,11 @@
 import { existsSync } from "node:fs";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AUTH, ERROR_CODES } from "../contracts/api.js";
 import type { SettingsResponse } from "../contracts/settings.js";
 import { SETTINGS_PATHS } from "../contracts/settings.js";
-import { type RunningServer, startServer, temporaryFolder } from "./support/server.js";
+import { removeFolder, startServer, temporaryFolder, type RunningServer } from "./support/server.js";
 
 describe("settings over HTTP", () => {
   let root: string;
@@ -22,7 +22,7 @@ describe("settings over HTTP", () => {
 
   afterEach(async () => {
     await app.close();
-    await rm(root, { recursive: true, force: true });
+    await removeFolder(root);
   });
 
   it("starts from the defaults and remembers a change in the person's app folder", async () => {
@@ -80,7 +80,7 @@ describe("settings over HTTP", () => {
   it("brings in the settings an earlier version kept as a file, and keeps that file beside the store", async () => {
     await app.close();
     const folder = join(root, "config", "nightshift", "app");
-    await rm(folder, { recursive: true, force: true });
+    await removeFolder(folder);
     await mkdir(folder, { recursive: true });
     await writeFile(join(folder, "settings.json"), `${JSON.stringify({ theme: "light" })}\n`);
     app = await startServer(env);

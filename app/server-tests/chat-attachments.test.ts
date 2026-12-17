@@ -7,7 +7,7 @@ import { AUTH, ERROR_CODES } from "../contracts/api.js";
 import type { AttachmentsRefused, ChatAttachment, ChatSessionSummary, SessionDetail } from "../contracts/chat.js";
 import { ATTACHMENT_NAME_PARAM, CHAT_PATHS } from "../contracts/chat.js";
 import { SETTINGS_PATHS } from "../contracts/settings.js";
-import { fakeAgentPath, projectIdOf, registerProjects, type RunningServer, startServer, temporaryFolder } from "./support/server.js";
+import { fakeAgentPath, projectIdOf, registerProjects, removeFolder, startServer, temporaryFolder, type RunningServer } from "./support/server.js";
 
 const harbor = fileURLToPath(new URL("../fixtures/harbor", import.meta.url));
 const END = { type: "result", subtype: "success", is_error: false, result: "" };
@@ -53,7 +53,7 @@ describe("files, images and records in a message", () => {
 
   afterEach(async () => {
     await app.close();
-    await rm(root, { recursive: true, force: true });
+    await removeFolder(root);
   });
 
   it("takes a pasted image and a file larger than any JSON body, and the agent gets the image as an image and the file by its path", async () => {

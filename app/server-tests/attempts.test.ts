@@ -1,10 +1,10 @@
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { PlanResponse } from "../contracts/plans.js";
 import { ATTEMPT_PACES, LANE_STATES, VERDICT_STANDINGS } from "../contracts/runs.js";
 import type { AttemptChoiceResponse, RunDetail, RunsResponse } from "../contracts/runs.js";
-import { call, pluginRoot, projectIdOf, registerProjects, type RunningServer, startServer, temporaryFolder } from "./support/server.js";
+import { call, pluginRoot, projectIdOf, registerProjects, removeFolder, startServer, temporaryFolder, type RunningServer } from "./support/server.js";
 
 const ITEM = `- [ ] **1. Speed up the export.** <!-- id: aa11 -->
   - Attempts: 3, in groups of 2
@@ -75,7 +75,7 @@ describe("several attempts at one item, over HTTP", () => {
 
   afterEach(async () => {
     await app.close();
-    await rm(root, { recursive: true, force: true });
+    await removeFolder(root);
   });
 
   it("shows an item's lanes and verdicts on its run, and none for an item worked once", async () => {
