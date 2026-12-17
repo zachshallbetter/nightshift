@@ -1,8 +1,9 @@
 import { type ChildProcess, execFile, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, realpath, writeFile } from "node:fs/promises";
 import { request } from "node:http";
+import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { API_PATHS, AUTH } from "../../contracts/api.js";
@@ -19,6 +20,34 @@ export const coreBinary = (): string => {
 
 /** The plugin copy in this checkout, which the server reports and runs. */
 export const pluginRoot = fileURLToPath(new URL("../../../plugins/nightshift", import.meta.url));
+
+const WINDOWS = process.platform === "win32";
+const windowsFolder = process.env.SystemRoot ?? "C:\\Windows";
+
+/** The folders of the system's own tools and Git, for a server that must find no agent of the computer the tests run on. */
+export const systemPath = (WINDOWS ? [join(windowsFolder, "System32"), join(process.env.ProgramFiles ?? "C:\\Program Files", "Git", "cmd")] : ["/usr/bin", "/bin"]).join(delimiter);
+
+/** A new temporary folder, by the one name the core gives it: Windows hands out a shortened one. */
+export const temporaryFolder = async (prefix: string): Promise<string> => {
+  const folder = await mkdtemp(join(tmpdir(), prefix));
+  return WINDOWS ? realpath(folder) : folder;
+};
+
+/** What every Windows program needs from its environment to start. */
+const WINDOWS_ESSENTIALS = ["SystemRoot", "ComSpec", "PATHEXT", "TEMP", "TMP"];
+
+/**
+ * `env` as this system reads it. Tests name a person's folders the XDG way; on Windows the same
+ * folders are handed over as `APPDATA` and `LOCALAPPDATA`.
+ */
+export const personEnv = (env: Readonly<Record<string, string>>): Record<string, string> => {
+  if (!WINDOWS) return { ...env };
+  const essentials = WINDOWS_ESSENTIALS.flatMap((name) => (process.env[name] === undefined ? [] : [[name, process.env[name]] as const]));
+  const home = env.HOME;
+  const config = env.XDG_CONFIG_HOME ?? (home === undefined ? undefined : join(home, ".config"));
+  const data = env.XDG_DATA_HOME ?? (home === undefined ? undefined : join(home, ".local", "share"));
+  return { ...Object.fromEntries(essentials), ...env, ...(config === undefined ? {} : { APPDATA: config }), ...(data === undefined ? {} : { LOCALAPPDATA: data }) };
+};
 
 const RUNNING_LINE = /^Nightshift is running at (http:\/\/\S+)$/m;
 const OPEN_LINE = /^(http:\/\/\S+\?\S+)$/m;
@@ -50,7 +79,7 @@ const stopped = (child: ChildProcess): Promise<void> =>
 export const startServer = (env: Readonly<Record<string, string>>, args: readonly string[] = []): Promise<RunningServer> =>
   new Promise((resolve, reject) => {
     const child = spawn(coreBinary(), ["ui", "--port", "0", "--no-open", ...args], {
-      env: { PATH: process.env.PATH ?? "", ...env },
+      env: { PATH: process.env.PATH ?? "", ...personEnv(env) },
       stdio: ["ignore", "pipe", "pipe"],
     });
     let out = "";
@@ -139,22 +168,32 @@ const SESSION_BINDINGS = [
 export const nsChildEnv = (): Record<string, string> =>
   Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined && !SESSION_BINDINGS.includes(entry[0])));
 
+/** The program and arguments that run the checkout plugin's `ns` with `args`, through the launcher this system uses. */
+export const nsCommand = (args: readonly string[]): [string, string[]] =>
+  WINDOWS
+    ? [join(windowsFolder, "System32", "WindowsPowerShell", "v1.0", "powershell.exe"), ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(pluginRoot, "runtime", "windows", "ns.ps1"), ...args]]
+    : [join(pluginRoot, "runtime", "ns"), [...args]];
+
 /** Run the checkout plugin's `ns` directly; its exit code and output whatever the exit. */
 export const nsExit = (args: readonly string[], options: { readonly cwd: string; readonly env: Readonly<Record<string, string>> }) =>
   new Promise<{ code: number; stdout: string; stderr: string }>((resolve) => {
-    execFile(join(pluginRoot, "runtime", "ns"), [...args], { cwd: options.cwd, env: options.env, timeout: 60_000, maxBuffer: 16 * 1024 * 1024 }, (error, stdout, stderr) => {
+    execFile(...nsCommand(args), { cwd: options.cwd, env: personEnv(options.env), timeout: 60_000, maxBuffer: 16 * 1024 * 1024 }, (error, stdout, stderr) => {
       const code = error === null ? 0 : typeof error.code === "number" ? error.code : 1;
       resolve({ code, stdout, stderr });
     });
   });
 
+/** Puts a `command` that runs the Node script `script` in `folder`. */
+export const fakeCommand = async (folder: string, command: string, script: string): Promise<void> => {
+  await mkdir(folder, { recursive: true });
+  const launcher = join(folder, WINDOWS ? `${command}.cmd` : command);
+  await writeFile(launcher, WINDOWS ? `@"${process.execPath}" "${script}" %*\r\n` : `#!/bin/sh\nexec "${process.execPath}" "${script}" "$@"\n`);
+  await chmod(launcher, 0o755);
+};
+
 /** A folder holding a fake `command` that records its arguments to `argsFile`, to put first on the server's path. */
 export const fakeAgentPath = async (folder: string, command: string, argsFile: string): Promise<Record<string, string>> => {
-  const script = fileURLToPath(new URL("./fake-agent.mjs", import.meta.url));
-  await mkdir(folder, { recursive: true });
-  const launcher = join(folder, command);
-  await writeFile(launcher, `#!/bin/sh\nexec "${process.execPath}" "${script}" "$@"\n`);
-  await chmod(launcher, 0o755);
+  await fakeCommand(folder, command, fileURLToPath(new URL("./fake-agent.mjs", import.meta.url)));
   return { PATH: `${folder}${delimiter}${process.env.PATH ?? ""}`, NIGHTSHIFT_FAKE_AGENT_ARGS: argsFile };
 };
 

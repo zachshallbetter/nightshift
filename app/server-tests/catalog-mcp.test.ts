@@ -1,5 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -18,7 +17,7 @@ import {
 import { CHAT_PATHS } from "../contracts/chat.js";
 import type { AppEvent } from "../contracts/events.js";
 import { EVENT_TYPES } from "../contracts/events.js";
-import { type RunningServer, startServer } from "./support/server.js";
+import { type RunningServer, startServer, temporaryFolder } from "./support/server.js";
 
 const revision = 4;
 const state: AppState = {
@@ -89,7 +88,7 @@ describe("the catalog over MCP", () => {
   let app: RunningServer;
 
   beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), "nightshift-mcp-"));
+    root = await temporaryFolder("nightshift-mcp-");
     const env = { HOME: root, XDG_CONFIG_HOME: join(root, "config") };
     app = await startServer(env);
   });

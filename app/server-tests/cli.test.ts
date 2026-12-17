@@ -1,5 +1,4 @@
-import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, realpath, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -7,7 +6,7 @@ import { API_PATHS, AUTH } from "../contracts/api.js";
 import { CATALOG_MCP_PATH } from "../contracts/catalog.js";
 import { PLUGIN_INSTALL_URL } from "../contracts/plugin.js";
 import { contractDigest } from "../tools/contract-digest.js";
-import { call, type RunningServer, startServer } from "./support/server.js";
+import { call, type RunningServer, startServer, temporaryFolder } from "./support/server.js";
 
 describe("ns ui", () => {
   let home: string;
@@ -15,7 +14,7 @@ describe("ns ui", () => {
   let app: RunningServer | undefined;
 
   beforeEach(async () => {
-    home = await mkdtemp(join(tmpdir(), "nightshift-cli-"));
+    home = await temporaryFolder("nightshift-cli-");
     env = { HOME: home, XDG_CONFIG_HOME: join(home, "config") };
   });
 
@@ -63,7 +62,7 @@ describe("the screens' manifest", () => {
   let app: RunningServer | undefined;
 
   beforeEach(async () => {
-    home = await mkdtemp(join(tmpdir(), "nightshift-manifest-"));
+    home = await temporaryFolder("nightshift-manifest-");
   });
 
   afterEach(async () => {

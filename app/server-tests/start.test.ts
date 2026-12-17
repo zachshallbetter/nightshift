@@ -1,11 +1,10 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { API_PATHS, AUTH } from "../contracts/api.js";
 import { EVENT_TYPES } from "../contracts/events.js";
 import type { ProjectsResponse } from "../contracts/projects.js";
-import { nextEvent, type RunningServer, startServer } from "./support/server.js";
+import { nextEvent, type RunningServer, startServer, temporaryFolder } from "./support/server.js";
 
 const WATCH_START_MS = 300;
 
@@ -22,7 +21,7 @@ describe("the running app", () => {
   let listPath: string;
 
   beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), "nightshift-app-"));
+    root = await temporaryFolder("nightshift-app-");
     projectPath = join(root, "work", "api");
     await mkdir(join(projectPath, ".nightshift", "runs"), { recursive: true });
     const config = join(root, "config");
@@ -86,7 +85,7 @@ describe("the running app", () => {
 
 describe("closing the app", () => {
   it("finishes while a screen still holds the live stream", async () => {
-    const root = await mkdtemp(join(tmpdir(), "nightshift-close-"));
+    const root = await temporaryFolder("nightshift-close-");
     const env = { HOME: root, XDG_CONFIG_HOME: join(root, "config") };
     const app = await startServer(env);
     const stream = await nextEvent(app, () => false);

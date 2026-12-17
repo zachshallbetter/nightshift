@@ -1,6 +1,5 @@
 import { existsSync } from "node:fs";
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -8,7 +7,7 @@ import { AUTH, ERROR_CODES } from "../contracts/api.js";
 import type { AttachmentsRefused, ChatAttachment, ChatSessionSummary, SessionDetail } from "../contracts/chat.js";
 import { ATTACHMENT_NAME_PARAM, CHAT_PATHS } from "../contracts/chat.js";
 import { SETTINGS_PATHS } from "../contracts/settings.js";
-import { fakeAgentPath, projectIdOf, registerProjects, type RunningServer, startServer } from "./support/server.js";
+import { fakeAgentPath, projectIdOf, registerProjects, type RunningServer, startServer, temporaryFolder } from "./support/server.js";
 
 const harbor = fileURLToPath(new URL("../fixtures/harbor", import.meta.url));
 const END = { type: "result", subtype: "success", is_error: false, result: "" };
@@ -43,7 +42,7 @@ describe("files, images and records in a message", () => {
   };
 
   beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), "nightshift-attach-"));
+    root = await temporaryFolder("nightshift-attach-");
     script = join(root, "script.json");
     await writeFile(script, JSON.stringify([reply("A picture of a harbor."), reply("Read it.")]));
     project = join(root, "harbor");

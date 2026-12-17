@@ -1,12 +1,11 @@
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AUTH, ERROR_CODES } from "../contracts/api.js";
 import type { SettingsResponse } from "../contracts/settings.js";
 import { SETTINGS_PATHS } from "../contracts/settings.js";
-import { type RunningServer, startServer } from "./support/server.js";
+import { type RunningServer, startServer, temporaryFolder } from "./support/server.js";
 
 describe("settings over HTTP", () => {
   let root: string;
@@ -16,7 +15,7 @@ describe("settings over HTTP", () => {
     fetch(`${app.url}${path}`, { ...init, headers: { [AUTH.headerName]: app.key, ...Object.fromEntries(new Headers(init.headers)) } });
 
   beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), "nightshift-settings-"));
+    root = await temporaryFolder("nightshift-settings-");
     env = { HOME: root, XDG_CONFIG_HOME: join(root, "config") };
     app = await startServer(env);
   });
