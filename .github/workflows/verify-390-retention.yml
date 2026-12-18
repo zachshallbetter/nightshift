@@ -1,0 +1,33 @@
+name: Verify Nightshift 390 retention on Windows
+
+on:
+  pull_request:
+    branches: [fix/390-windows-relative-fixture-paths]
+    paths: [.github/workflows/verify-390-retention.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-390-retention-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  retention:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ca0b1513d2d76e4dbb158b656394cb6062ed103f
+          persist-credentials: false
+      - uses: ./.github/actions/setup-core
+      - name: Build the core
+        run: cargo build --locked --manifest-path core/Cargo.toml
+      - uses: ./.github/actions/setup-app
+      - name: Run the retention tests
+        working-directory: app
+        run: npx vitest run --project server server-tests/retention.test.ts
